@@ -89,10 +89,12 @@ edit the JSON there and run `qfg verify`.
   evaluate locally; browser/mobile SDKs use a frontend key and get values
   evaluated for one context. Never ship a backend key to a browser or app.
   Never commit any key.
-- **Secrets never enter the transcript.** Create or rotate them with
+- **Secrets never enter the transcript.** Create or change them with
   `--secret --value-from-env <VAR>` or `--value-stdin`, never `--value=`;
   verify with `qfg get` (redacted fingerprint), never `--reveal`; never `cat`
-  a `.env`. Secrets are string-only. See
+  a `.env` or print a `QUONFIG_KEYSET*` variable. Writing a secret needs no
+  private key: the CLI encrypts to a keyset's public key from the workspace.
+  Secrets are string-only and read only by backend SDKs. See
   [references/cli.md](references/cli.md#secrets-encrypted-configs).
 - **The SDK key decides the environment** in server SDKs. Set
   `QUONFIG_ENVIRONMENT` / `environment` only for local datadir mode.
