@@ -1,17 +1,17 @@
-# Go — `github.com/quonfig/sdk-go`
+# Go — `github.com/quonfig/sdk-go/v2`
 
 Server-side SDK; evaluates in-process.
 
 ## Install
 
 ```bash
-go get github.com/quonfig/sdk-go
+go get github.com/quonfig/sdk-go/v2
 ```
 
 ## Initialize once
 
 ```go
-import quonfig "github.com/quonfig/sdk-go"
+import quonfig "github.com/quonfig/sdk-go/v2"
 
 // With no WithSdkKey option, the SDK reads $QUONFIG_BACKEND_SDK_KEY.
 // (WithSdkKey("") is an error, so don't pass an unset variable through it.)

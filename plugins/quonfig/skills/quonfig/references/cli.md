@@ -58,27 +58,39 @@ unless you pass `--replace-targeting` — see [writes.md](writes.md).
 
 ## Secrets (encrypted configs)
 
+A secret is a string stored in `secrets/`, encrypted on this machine to a
+**keyset**'s public key from the workspace's `quonfig.json`. Permission
+decides who can write a secret; the private key decides who can read it.
+Writing needs **no private key**, so you never need one to create or change
+a secret.
+
 Your commands and their output are in a transcript others can read. A secret
-value must never appear in either.
+value and a private key must never appear in either.
 
 ```bash
+# What keysets exist, which keys this shell holds, how many values per key.
+# Prints no key and no value; writes nothing.
+qfg secret status
+
 # Load a .env file the human points you at WITHOUT printing it. `set -a`
 # exports every variable it sets; a plain `source` does not, and
 # --value-from-env only sees exported variables.
 set -a; source ./secrets.env; set +a
 
 # Create: the human puts the value in a local env var first; you name the var.
-# (--secret implies --type string.)
-qfg create payments.stripe.key --secret --value-from-env STRIPE_SECRET_KEY
+# (--secret implies --type string.) With several keysets, name one.
+qfg create payments.stripe.key --secret --keyset QUONFIG_KEYSET --value-from-env STRIPE_SECRET_KEY
 # Or pipe it from a file / password-manager CLI the human points you at.
 qfg create payments.stripe.key --secret --value-stdin < ./stripe-key.txt
 
-# Rotate one environment (same flags).
+# Change one environment (same flags). An update keeps the value's keyset.
 qfg set-default payments.stripe.key --environment=production --secret \
-  --value-from-env STRIPE_LIVE_KEY --confirm
+  --keyset QUONFIG_KEYSET_PROD --value-from-env STRIPE_LIVE_KEY --confirm
 
-# Verify: prints a redacted fingerprint (*****<5 hex>, length, last 4), not the value.
+# Verify: prints keyset/key, a fingerprint (*****<5 hex>) and, only if this
+# shell holds the private key, length and last 4. Never the value.
 qfg get payments.stripe.key --environment=production
+#   [encrypted QUONFIG_KEYSET_PROD/9c1e2f3a *****3fa9c, not readable here: keyset_missing]
 
 # Check length and last 4 against the source, without printing either:
 [ "${#STRIPE_LIVE_KEY}" = 107 ] && [ "${STRIPE_LIVE_KEY: -4}" = a1b2 ] && echo match
@@ -89,19 +101,25 @@ qfg get payments.stripe.key --environment=production
   If no such variable or file exists, ask the human to create one; do not
   ask them to paste the secret into chat.
 - **Never** run `qfg get --reveal`, `cat .env*`, `printenv`, or `echo $VAR`
-  for a secret or for the encryption-key variables
-  (`QUONFIG_SECRET_KEY_*`). Confirm a variable is set with
+  for a secret or for a keyset variable (`QUONFIG_KEYSET`,
+  `QUONFIG_KEYSET_*`). Confirm a variable is set with
   `[ -n "$VAR" ] && echo set`.
-- **Verify with the fingerprint.** Report the fingerprint, length, and last 4
-  to the human; they compare last 4 against the source. A new write always
-  gets a new fingerprint (encryption is randomized).
-- **The encryption key.** The CLI finds the workspace key
-  (`quonfig.secrets.encryption.key`) on its own and says which env var it
-  read it from; that variable must be set in your shell. Do not create a new
-  key if one exists (`qfg info quonfig.secrets.encryption.key`).
+- **Keysets.** Which keyset a value uses: an update keeps the old value's;
+  `--keyset` picks or moves it (the CLI warns that runtimes holding only the
+  old keyset can no longer read it); one keyset in the workspace is used
+  automatically; several with nothing to inherit need `--keyset` when not
+  interactive. "This workspace has no keysets" means an admin has to run
+  `qfg secret create-keyset QUONFIG_KEYSET...`. Do not run `create-keyset`
+  yourself unless the human asks: it prints a private key to your
+  transcript, once.
+- **"not readable here" is normal.** A writer usually does not hold the
+  production private key. It does not mean the write failed.
+- **Verify with the fingerprint.** Report the keyset/key and fingerprint
+  to the human. A new write always gets a new fingerprint (encryption is
+  randomized).
 - **Environment names.** Every write names one (`--environment=production`).
   A wrong name fails with the list of valid ones; `--environment="[Default]"`
-  writes the rules every environment without its own inherits. Rotating an
+  writes the rules every environment without its own inherits. Changing an
   environment that had no rules copies the default's rules first (the CLI
   says so).
 - `qfg get` on a secret prints a note on stderr that a human can pass
@@ -109,12 +127,23 @@ qfg get payments.stripe.key --environment=production
 - **Secrets are string-only.** `create --secret` needs no `--type`. For
   structured data, store the JSON text as a string secret and `JSON.parse`
   it in the app. `--secret` on a `json`/non-string config is refused.
+- **Only `qfg` writes secrets.** The MCP tools, the REST API and change
+  requests (`--propose`, `--cr`) cannot carry a secret; write it directly.
+- **Backend SDKs only, with a minimum version** (Node 2.3.0, Go 2.2.0,
+  Python 3.2.0, Ruby 2.3.0, Java 2.5.0, .NET 2.3.0). An older SDK returns
+  the `qf1:...` ciphertext as the value. Browser and mobile SDKs never
+  receive secrets. The runtime needs the keyset's private key in the env
+  var named after the keyset.
+- **A leaked credential is rotated at its provider**, then the new value is
+  written. Re-encrypting does not protect git history. Key rotation
+  commands (`qfg secret add-key`, `rotate`) do not exist yet; do not invent
+  them.
 - `--value-from-env VAR` copies VAR's value **now**. `--env-var=VAR` stores a
   pointer the app resolves from its own environment at runtime. Don't mix
   them up.
 - Need the plaintext in a process (migration, build)? `qfg run`, never print it.
-- `--json` returns `{redacted: true, encrypted: true, fingerprint, length,
-  last4?}` for secrets.
+- `--json` returns `{redacted: true, encrypted: true, keyset, keyFingerprint,
+  fingerprint, length?, last4?}` for secrets.
 
 Docs: https://docs.quonfig.com/docs/explanations/features/secret-management
 
