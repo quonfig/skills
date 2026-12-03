@@ -63,10 +63,12 @@ no default) throws, so create the key before shipping code that reads it.
 
 ## Secrets
 
-`get`/`getString` on a secret returns the decrypted string. The app process
-needs the env var that `quonfig.secrets.encryption.key` is provided by (e.g.
-`QUONFIG_SECRET_KEY_DEFAULT`); without it the read throws. Secrets are
-string-only: `JSON.parse(quonfig.getString("gcp.service-account"))`.
+`get`/`getString` on a secret returns the decrypted string (`@quonfig/node`
+2.3.0+; older releases return the `qf1:...` ciphertext). The app process
+needs the private key in the env var named after the value's keyset
+(`QUONFIG_KEYSET`, `QUONFIG_KEYSET_PROD`, ...); without it the read returns
+your default, or throws a `QuonfigDecryptionError` when there is none.
+Secrets are string-only: `JSON.parse(quonfig.getString("gcp.service-account"))`.
 
 ## Context
 
