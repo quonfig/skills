@@ -5,14 +5,14 @@ Server-side SDK; evaluates in-process.
 ## Install
 
 ```kotlin
-implementation("com.quonfig:sdk-java:1.5.0")
+implementation("com.quonfig:sdk-java:2.5.0")
 ```
 
 ```xml
 <dependency>
     <groupId>com.quonfig</groupId>
     <artifactId>sdk-java</artifactId>
-    <version>1.5.0</version>
+    <version>2.5.0</version>
 </dependency>
 ```
 
