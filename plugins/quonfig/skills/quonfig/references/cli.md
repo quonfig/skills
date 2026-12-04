@@ -56,6 +56,11 @@ qfg set-default checkout.new-flow --value=false --environment=production --repla
 `--environment` is required when not interactive. These keep targeting rules
 unless you pass `--replace-targeting` — see [writes.md](writes.md).
 
+A new rollout is sticky by `user.key`. Pass `--hash-by <property>` to bucket by
+something else, or `--hash-by ""` for a random pick on every evaluation.
+Re-running `set-rollout` keeps whatever the rollout already uses, including
+random. Needs `qfg` 0.15.1 or later to keep a random rollout random.
+
 ## Secrets (encrypted configs)
 
 A secret is a string stored in `secrets/`, encrypted on this machine to a
@@ -154,6 +159,11 @@ qfg log-level log-level.checkout-api --value=WARN     # creates the key (fails i
 qfg set-default log-level.checkout-api --value=INFO --environment=production --confirm  # change an existing default
 qfg log-level log-level.checkout-api --target=Checkout.Payments --value=DEBUG --environment=staging
 ```
+
+A log level can also hold a percent rollout across levels (sampling). Make it in
+the app (pick "Percent Rollout" in the rule's level dropdown) or by editing the
+JSON in `log-levels/`; it needs no `variants`. `qfg verify` accepts it from
+0.15.1.
 
 ## SDK keys
 
