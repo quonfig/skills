@@ -59,6 +59,9 @@ Full list: https://docs.quonfig.com/docs/api/mcp-server#tools
   per service. Pass `target` (a logger path prefix) to change one logger, or
   omit it to set the scope's fallback level. `list_log_levels` shows what is
   stored.
+- `set_log_level` writes ONE level per rule. To sample (say 50% `INFO` /
+  50% `WARN` for one route), write a percent rollout with `set_document`,
+  see "Percent rollouts" below.
 
 ## Creating
 
@@ -85,6 +88,38 @@ Full list: https://docs.quonfig.com/docs/api/mcp-server#tools
   CURRENT sha. Say what you are restoring before you write it.
 - A `STALE_COMMIT_SHA` failure means someone else changed the item. Re-read
   and re-apply — never retry the same `set_document` arguments.
+
+
+## Percent rollouts in a raw document
+
+A rule's `value` can be a rollout instead of a single value. Weights are out
+of 100000:
+
+```json
+{
+  "type": "weighted_values",
+  "value": {
+    "weightedValues": [
+      { "weight": 50000, "value": { "type": "log_level", "value": "INFO" } },
+      { "weight": 50000, "value": { "type": "log_level", "value": "WARN" } }
+    ]
+  }
+}
+```
+
+- `hashByPropertyName` inside that body is OPTIONAL. Set it (for example
+  `"user.key"`) for a sticky split: the same user always gets the same value.
+  LEAVE IT OUT for a random pick on every evaluation.
+- Only name a property the evaluating code actually sends. A property the
+  context lacks puts every evaluation in the same bucket, so a "50/50" split
+  serves one value. A service that logs with no user context wants random.
+- Do NOT add `variants` to make a rollout validate on a bool or a log level.
+  `true`/`false` and the six levels (`TRACE`, `DEBUG`, `INFO`, `WARN`,
+  `ERROR`, `FATAL`) are implicit. A non-empty `variants` on a log level
+  LIMITS it to the levels listed.
+- Any other value type (string, int, json, ...) needs each rollout value
+  defined in `variants` first.
+- For a flag, prefer `set_flag` with `rollout`; it writes this shape for you.
 
 ## Change requests
 
