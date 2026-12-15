@@ -50,16 +50,22 @@ Signature: `isEnabled(key, contexts?)`. `isFeatureEnabled` is a deprecated alias
 ## Config values
 
 ```typescript
-const limit = quonfig.getNumber("rate-limit");
-const regions = quonfig.getStringList("allowed-regions");
+const limit = quonfig.getNumber("rate-limit", undefined, 100);
+const regions = quonfig.getStringList("allowed-regions", undefined, ["us"]);
 const hero = quonfig.get("homepage-hero", { user: { key: "user-123", country: "US" } });
-const timeout = quonfig.get("api.timeout", undefined, 30); // only get() takes a default
+const timeout = quonfig.getInt("api.timeout", { user: { key: user.id } }, 30);
 ```
 
-Typed getters: `getString`, `getNumber`, `getBool`, `getStringList`,
-`getDuration`, `getJSON` — each `(key, contexts?)`, no default argument. With
-the default `onNoDefault: "error"`, reading a key that does not exist (and has
-no default) throws, so create the key before shipping code that reads it.
+Typed getters: `getString`, `getBool`, `getInt`, `getNumber`,
+`getStringList`, `getDuration`, `getJSON`, and the untyped `get` — each
+`(key, contexts?, default?)` (`@quonfig/node` 2.0+). Pass a default: the getter
+returns it when there is no value of its type — a missing key, no matching
+rule, a wrong type, a malformed value, an unset ENV_VAR or a secret it cannot
+decrypt. There is no string coercion: a stored `"false"` is not a bool.
+Without a default, `onNoDefault` decides: `"error"` (the default) throws, and
+`"warn"`/`"ignore"` return `undefined`. So create the key before shipping code
+that reads it without a default. `isEnabled` never throws. In 3.0+, a getter
+called while `init()` is still running returns its default.
 
 ## Secrets
 
