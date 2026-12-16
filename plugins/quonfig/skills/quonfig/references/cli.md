@@ -136,7 +136,10 @@ qfg get payments.stripe.key --environment=production
   the command's success text says when.
 - **Rotating a secret** is just writing its new value with
   `qfg set-default <key> --environment=<env> --secret` (the human gets the
-  new credential from its provider first).
+  new credential from its provider first). Do it for every environment
+  that has its own value, and `--environment="[Default]"` if environments
+  inherit the default. Targeting rules that carry their own values keep
+  the old one; tell the human if the secret has any.
 - **"not readable here" is normal.** A writer usually does not hold the
   production private key. It does not mean the write failed.
 - **Verify with the fingerprint.** Report the keyset/key and fingerprint
