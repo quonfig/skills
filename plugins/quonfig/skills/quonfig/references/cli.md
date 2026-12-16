@@ -74,8 +74,9 @@ value and a private key must never appear in either.
 
 ```bash
 # What keysets exist, which keys this shell holds, how many values per key.
-# Prints no key and no value; writes nothing.
-qfg secret status
+# Prints no key and no value; writes nothing. (qfg 0.17.0+; before that,
+# `qfg secret status`.)
+qfg keyset status
 
 # Load a .env file the human points you at WITHOUT printing it. `set -a`
 # exports every variable it sets; a plain `source` does not, and
@@ -114,9 +115,28 @@ qfg get payments.stripe.key --environment=production
   old keyset can no longer read it); one keyset in the workspace is used
   automatically; several with nothing to inherit need `--keyset` when not
   interactive. "This workspace has no keysets" means an admin has to run
-  `qfg secret create-keyset QUONFIG_KEYSET...`. Do not run `create-keyset`
-  yourself unless the human asks: it prints a private key to your
-  transcript, once.
+  `qfg keyset create QUONFIG_KEYSET...`. Do not create or rotate a keyset
+  unless the human asks.
+- **Commands that hand over a private key.** `qfg keyset create` and
+  `qfg keyset rotate start` mint a private key. Always pass
+  `--private-key-file <path>` (a new file, mode 0600; the command never
+  overwrites one) and tell the human where the file is. **Never** pass
+  `--print-private-key`: it puts the key in your transcript. Never read the
+  file back. Without either flag the command refuses when its output is
+  captured, which is what you want.
+- **Rotating a keyset** (only when asked) is `qfg keyset rotate start <KS>
+  --private-key-file <path>`, then the human puts both private entries
+  (comma-separated) in the keyset's env var on every runtime and deploys,
+  then `qfg keyset rotate finish <KS>` (a dry run) and
+  `qfg keyset rotate finish <KS> --apply`. `finish` needs both private
+  entries in the env var of the shell that runs it; if yours does not hold
+  them, the human runs it. `qfg keyset rotate abort <KS>` backs out before
+  the finish. Do not tell the human to remove the old private entry from a
+  runtime until that runtime serves config from the finish commit or later;
+  the command's success text says when.
+- **Rotating a secret** is just writing its new value with
+  `qfg set-default <key> --environment=<env> --secret` (the human gets the
+  new credential from its provider first).
 - **"not readable here" is normal.** A writer usually does not hold the
   production private key. It does not mean the write failed.
 - **Verify with the fingerprint.** Report the keyset/key and fingerprint
@@ -140,9 +160,9 @@ qfg get payments.stripe.key --environment=production
   receive secrets. The runtime needs the keyset's private key in the env
   var named after the keyset.
 - **A leaked credential is rotated at its provider**, then the new value is
-  written. Re-encrypting does not protect git history. Key rotation
-  commands (`qfg secret add-key`, `rotate`) do not exist yet; do not invent
-  them.
+  written. Rotating a keyset re-encrypts the current values but does not
+  protect git history, so after a private key leaks the human rotates the
+  keyset first and then every credential on it at its provider.
 - `--value-from-env VAR` copies VAR's value **now**. `--env-var=VAR` stores a
   pointer the app resolves from its own environment at runtime. Don't mix
   them up.
