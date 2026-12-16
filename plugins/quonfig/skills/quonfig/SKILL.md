@@ -92,7 +92,9 @@ edit the JSON there and run `qfg verify`.
 - **Secrets never enter the transcript.** Create or change them with
   `--secret --value-from-env <VAR>` or `--value-stdin`, never `--value=`;
   verify with `qfg get` (redacted fingerprint), never `--reveal`; never `cat`
-  a `.env` or print a `QUONFIG_KEYSET*` variable. Writing a secret needs no
+  a `.env` or print a `QUONFIG_KEYSET*` variable; with `qfg keyset create` or
+  `rotate start`, pass `--private-key-file`, never `--print-private-key`.
+  Writing a secret needs no
   private key: the CLI encrypts to a keyset's public key from the workspace.
   Secrets are string-only and read only by backend SDKs. See
   [references/cli.md](references/cli.md#secrets-encrypted-configs).
