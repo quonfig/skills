@@ -70,7 +70,8 @@ called while `init()` is still running returns its default.
 ## Secrets
 
 `get`/`getString` on a secret returns the decrypted string (`@quonfig/node`
-2.3.0+; older releases return the `qf1:...` ciphertext). The app process
+2.3.0+; older releases return the `qf1:...` ciphertext; a post-quantum
+`qf2:...` value needs 3.1.0+ on Node 24.7+, else `unsupported_runtime`). The app process
 needs the private key in the env var named after the value's keyset
 (`QUONFIG_KEYSET`, `QUONFIG_KEYSET_PROD`, ...); without it the read returns
 your default, or throws a `QuonfigDecryptionError` when there is none.

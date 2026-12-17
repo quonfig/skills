@@ -134,6 +134,13 @@ qfg get payments.stripe.key --environment=production
   the finish. Do not tell the human to remove the old private entry from a
   runtime until that runtime serves config from the finish commit or later;
   the command's success text says when.
+- **New keys are post-quantum (qf2).** From qfg 0.18.0, `keyset create` and
+  `rotate start` always mint a qf2 (X-Wing: X25519 + ML-KEM-768) key, which
+  needs Node 24.7+ for qfg. Existing qf1 keysets keep working; their next
+  rotation makes them qf2. After `rotate finish --apply` onto a qf2 key, a
+  reader below the qf2 minimums (next bullet) fails every value on that
+  keyset, so before `--apply` have the human confirm every runtime that
+  reads it is on one. The dry run prints the list.
 - **Rotating a secret** is just writing its new value with
   `qfg set-default <key> --environment=<env> --secret` (the human gets the
   new credential from its provider first). Do it for every environment
@@ -159,7 +166,11 @@ qfg get payments.stripe.key --environment=production
   requests (`--propose`, `--cr`) cannot carry a secret; write it directly.
 - **Backend SDKs only, with a minimum version** (Node 2.3.0, Go 2.2.0,
   Python 3.2.0, Ruby 2.3.0, Java 2.5.0, .NET 2.3.0). An older SDK returns
-  the `qf1:...` ciphertext as the value. Browser and mobile SDKs never
+  the `qf1:...` ciphertext as the value. A `qf2:...` value needs Node 3.1.0
+  (Node 24.7+), Go v3.1.0 (built with Go 1.24+), Python 4.1.0, Ruby 3.1.0
+  (openssl gem 4.1+), Java 3.1.0 (a JDK with ML-KEM-768), .NET 3.1.0, or
+  qfg 0.18.0 (Node 24.7+); on an older runtime that read fails with
+  `unsupported_runtime` and qf1 values keep working. Browser and mobile SDKs never
   receive secrets. The runtime needs the keyset's private key in the env
   var named after the keyset.
 - **A leaked credential is rotated at its provider**, then the new value is
